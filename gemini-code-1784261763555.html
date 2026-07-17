@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Gastos y Ventas</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f4f6f9;
+            color: #333;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        /* Tarjeta de Balance Actual */
+        .balance-card {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .balance-card h2 {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            font-weight: 400;
+        }
+
+        .balance-amount {
+            font-size: 2.2rem;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        /* Formulario */
+        .form-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: #2a5298;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #2e7d32;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background-color: #1b5e20;
+        }
+
+        /* Historial de Transacciones */
+        .history-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .history-card h3 {
+            margin-bottom: 15px;
+            color: #2c3e50;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 8px;
+        }
+
+        .transaction-list {
+            list-style: none;
+            max-height: 380px;
+            overflow-y: auto;
+        }
+
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 10px;
+            border-bottom: 1px solid #f1f1f1;
+        }
+
+        .transaction-details {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .transaction-desc {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .transaction-person {
+            font-size: 0.85rem;
+            color: #555;
+            font-style: italic;
+        }
+
+        .transaction-date {
+            font-size: 0.75rem;
+            color: #888;
+        }
+
+        .transaction-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+        }
+
+        .transaction-amount {
+            font-weight: bold;
+            font-size: 1rem;
+        }
+
+        /* El saldo acumulado en ese momento exacto */
+        .running-balance {
+            font-size: 0.8rem;
+            color: #666;
+            background-color: #eef2f7;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .income {
+            color: #2e7d32;
+        }
+
+        .expense {
+            color: #c62828;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #ccc;
+            cursor: pointer;
+            font-size: 1.2rem;
+            margin-left: 10px;
+            width: auto;
+            padding: 0 5px;
+            transition: color 0.2s;
+        }
+
+        .delete-btn:hover {
+            color: #c62828;
+            background: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Mis Finanzas</h1>
+
+    <!-- Balance General Actual -->
+    <div class="balance-card">
+        <h2>Dinero Disponible (Actual)</h2>
+        <div class="balance-amount" id="balance">RD$ 0.00</div>
+    </div>
+
+    <!-- Formulario de Registro -->
+    <div class="form-card">
+        <form id="transaction-form">
+            <div class="form-group">
+                <label for="type">Tipo de Movimiento</label>
+                <select id="type" required>
+                    <option value="income">Entrada (Venta / Ingreso)</option>
+                    <option value="expense">Salida (Compra / Gasto)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Detalle / Artículo</label>
+                <input type="text" id="description" placeholder="Ej: Fuente regulable, Bocina Comando, etc." required>
+            </div>
+
+            <div class="form-group">
+                <label for="person">Contacto / Persona</label>
+                <input type="text" id="person" placeholder="Ej: Gustavo, Distribuidor, etc." required>
+            </div>
+
+            <div class="form-group">
+                <label for="amount">Monto (RD$)</label>
+                <input type="number" id="amount" step="0.01" placeholder="Ej: 700" required>
+            </div>
+
+            <div class="form-group">
+                <label for="date">Fecha</label>
+                <input type="date" id="date" required>
+            </div>
+
+            <button type="submit">Agregar Registro</button>
+        </form>
+    </div>
+
+    <!-- Historial -->
+    <div class="history-card">
+        <h3>Historial de Movimientos</h3>
+        <ul class="transaction-list" id="transaction-list">
+            <!-- Los movimientos se insertarán aquí dinámicamente -->
+        </ul>
+    </div>
+</div>
+
+<script>
+    // Elementos del DOM
+    const balanceEl = document.getElementById('balance');
+    const form = document.getElementById('transaction-form');
+    const descriptionEl = document.getElementById('description');
+    const personEl = document.getElementById('person');
+    const amountEl = document.getElementById('amount');
+    const dateEl = document.getElementById('date');
+    const typeEl = document.getElementById('type');
+    const transactionListEl = document.getElementById('transaction-list');
+
+    // Cargar datos de localStorage o iniciar vacío
+    let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+
+    // Colocar la fecha de hoy por defecto en el input
+    dateEl.value = new Date().toISOString().split('T')[0];
+
+    // Función para calcular y actualizar el saldo total final actual
+    function updateBalance() {
+        const total = transactions.reduce((acc, transaction) => {
+            return transaction.type === 'income' ? acc + transaction.amount : acc - transaction.amount;
+        }, 0);
+
+        balanceEl.innerText = `RD$ ${total.toLocaleString('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    // Función para renderizar la lista de transacciones calculando los saldos parciales en el tiempo
+    function renderTransactions() {
+        transactionListEl.innerHTML = '';
+
+        // 1. Ordenamos primero de más antiguas a más nuevas para calcular el saldo acumulado correctamente
+        const chronologicalTransactions = [...transactions].sort((a, b) => {
+            const dateDiff = new Date(a.date) - new Date(b.date);
+            if (dateDiff !== 0) return dateDiff;
+            return a.id - b.id; // En caso de misma fecha, usar el ID (momento de creación)
+        });
+
+        // 2. Calculamos el saldo acumulado en cada paso y lo guardamos temporalmente
+        let currentRunningBalance = 0;
+        const transactionsWithBalances = chronologicalTransactions.map(t => {
+            if (t.type === 'income') {
+                currentRunningBalance += t.amount;
+            } else {
+                currentRunningBalance -= t.amount;
+            }
+            return { ...t, runningBalanceAtThisPoint: currentRunningBalance };
+        });
+
+        // 3. Para mostrar el historial arriba lo más nuevo, invertimos el arreglo para el usuario
+        const displayTransactions = [...transactionsWithBalances].reverse();
+
+        displayTransactions.forEach(transaction => {
+            const li = document.createElement('li');
+            li.classList.add('transaction-item');
+
+            const isIncome = transaction.type === 'income';
+            const sign = isIncome ? '+' : '-';
+            const classColor = isIncome ? 'income' : 'expense';
+            const relationText = isIncome ? 'Comprador' : 'Proveedor';
+
+            // Formatear fecha
+            const [year, month, day] = transaction.date.split('-');
+            const formattedDate = `${day}/${month}/${year}`;
+
+            li.innerHTML = `
+                <div class="transaction-details">
+                    <span class="transaction-desc">${transaction.description}</span>
+                    <span class="transaction-person">👤 ${relationText}: <strong>${transaction.person}</strong></span>
+                    <span class="transaction-date">📅 ${formattedDate}</span>
+                </div>
+                <div class="transaction-right">
+                    <div style="display: flex; align-items: center;">
+                        <span class="transaction-amount ${classColor}">${sign}RD$ ${transaction.amount.toFixed(2)}</span>
+                        <button class="delete-btn" onclick="deleteTransaction(${transaction.id})" title="Eliminar registro">&times;</button>
+                    </div>
+                    <span class="running-balance" title="Dinero que te quedaba tras este movimiento">
+                        Total: RD$ ${transaction.runningBalanceAtThisPoint.toFixed(2)}
+                    </span>
+                </div>
+            `;
+
+            transactionListEl.appendChild(li);
+        });
+    }
+
+    // Agregar nueva transacción
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const transaction = {
+            id: Date.now(), 
+            description: descriptionEl.value,
+            person: personEl.value,
+            amount: parseFloat(amountEl.value),
+            date: dateEl.value,
+            type: typeEl.value
+        };
+
+        transactions.push(transaction);
+        saveAndRefresh();
+
+        // Limpiar campos manteniendo la fecha de hoy
+        descriptionEl.value = '';
+        personEl.value = '';
+        amountEl.value = '';
+        dateEl.value = new Date().toISOString().split('T')[0];
+    });
+
+    // Eliminar una transacción
+    window.deleteTransaction = function(id) {
+        if(confirm("¿Estás seguro de que quieres borrar este registro? El total restante se recalculará automáticamente.")) {
+            transactions = transactions.filter(t => t.id !== id);
+            saveAndRefresh();
+        }
+    };
+
+    // Guardar en localStorage y refrescar interfaz
+    function saveAndRefresh() {
+        localStorage.setItem('transactions', JSON.stringify(transactions));
+        updateBalance();
+        renderTransactions();
+    }
+
+    // Inicializar
+    updateBalance();
+    renderTransactions();
+</script>
+
+</body>
+</html>
